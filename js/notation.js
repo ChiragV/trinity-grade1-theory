@@ -217,7 +217,7 @@
     if (svg) {
       svg.setAttribute('viewBox', `0 0 ${staveWidth + 12} ${height}`);
       svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-      const sc = spec.scale || (spec.small ? 1.15 : 1.35);
+      const sc = spec.scale || (spec.small ? 0.92 : 1.05);
       svg.style.width = ((staveWidth + 12) * sc) + 'px';
       cropLater(svg, staveWidth + 12, height);
       svg.style.maxWidth = '100%';
@@ -365,7 +365,7 @@
     const svg = host.querySelector('svg');
     if (svg) {
       svg.setAttribute('viewBox', `0 0 ${width + 30} 250`);
-      svg.style.width = ((width + 30) * 1.2) + 'px'; svg.style.maxWidth = '100%'; svg.style.height = 'auto';
+      svg.style.width = ((width + 30) * 1.08) + 'px'; svg.style.maxWidth = '100%'; svg.style.height = 'auto';
       cropLater(svg, width + 30, 250);
     }
     if (spec.play) {

@@ -2,6 +2,8 @@
 
 Kid-friendly lessons and quizzes for the Trinity College London Grade 1 Theory of Music exam.
 
+**Try it live: [chiragv.github.io/trinity-grade1-theory](https://chiragv.github.io/trinity-grade1-theory/)**
+
 - 21 lessons, from the stave and clefs to intervals, key signatures and musical terms
 - Notation drawn live with VexFlow, with listen buttons and a playable piano keyboard
 - Fresh quiz questions every time, plus spaced-repetition practice, stars, badges and a mock exam
@@ -10,10 +12,6 @@ Kid-friendly lessons and quizzes for the Trinity College London Grade 1 Theory o
 ## Run it
 
 Double-click `index.html`. It works offline, with no build step.
-
-## Put it on GitHub Pages
-
-Push everything to the `main` branch, then in the repo go to **Settings → Pages**, choose "Deploy from a branch", select `main` and `/ (root)`, and save. Your site goes live at `https://<username>.github.io/<repo-name>/` after a minute.
 
 ## Files
 

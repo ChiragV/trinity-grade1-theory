@@ -140,6 +140,16 @@ figcaption { color: var(--muted); font-size: 15px; font-weight: 700; }
 .staff svg { display: block; }
 .listen { margin-top: 2px; border: 0; background: #ede9fe; color: #5b21b6; border-radius: 999px; padding: 4px 14px; font-weight: 800; font-size: 15px; }
 .listen:hover { background: #ddd6fe; }
+.listen:disabled { opacity: .65; cursor: default; }
+.staff-svg .vf-stavenote { transition: transform .12s ease; transform-box: fill-box; transform-origin: center; }
+.staff-svg .vf-stavenote path, .staff-svg .vf-stavenote rect { transition: fill .12s ease, stroke .12s ease; }
+.staff-svg .vf-stavenote.playing { transform: scale(1.16); }
+.staff-svg .vf-stavenote.playing path, .staff-svg .vf-stavenote.playing rect { fill: #ea580c !important; stroke: #ea580c !important; }
+.staff-svg .vf-stavenote.playing-rest { opacity: .4; }
+@media (prefers-reduced-motion: reduce) {
+  .staff-svg .vf-stavenote { transition: none; }
+  .staff-svg .vf-stavenote.playing { transform: none; }
+}
 .keyboard-wrap { max-width: 640px; margin: 8px auto; }
 .keyboard { width: 100%; height: auto; display: block; user-select: none; touch-action: manipulation; }
 .keyboard .key { cursor: pointer; }

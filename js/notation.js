@@ -227,11 +227,63 @@
     }
 
     if (spec.play && events.some(e => e.midis.length)) {
+      // Find each note's SVG group so we can light it up while it sounds.
+      const byClass = host.querySelectorAll('.vf-stavenote');
+      const noteEls = notes.map((n, i) => {
+        const id = n.getAttribute && n.getAttribute('id');
+        let el = null;
+        if (id) {
+          try { el = host.querySelector('#vf-' + CSS.escape(id)) || host.querySelector(`[id="${id}"]`); } catch (e) { el = null; }
+        }
+        return el || (byClass.length === notes.length ? byClass[i] : null);
+      });
+
       const btn = document.createElement('button');
       btn.className = 'listen';
       btn.type = 'button';
       btn.innerHTML = '🔊 Listen';
-      btn.addEventListener('click', e => { e.stopPropagation(); M.Sound.play(events, spec.bpm || 96); });
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const bpm = spec.bpm || 96;
+        if (wrap._animRaf) cancelAnimationFrame(wrap._animRaf);
+        wrap._animRaf = null;
+        const clearMarks = () => noteEls.forEach(el => el && el.classList.remove('playing', 'playing-rest'));
+        clearMarks();
+        const ctx = M.Sound.ensure();
+        const t0 = ctx ? ctx.currentTime : 0;
+        M.Sound.play(events, bpm);
+        if (!ctx || !noteEls.some(Boolean)) return;
+
+        // Sound.play starts the first note 0.05s in; walk the same beat spans.
+        const spb = 60 / bpm;
+        const spans = [];
+        let acc = 0.05;
+        events.forEach(ev => { spans.push([acc, acc + ev.beats * spb]); acc += ev.beats * spb; });
+        const total = acc + 0.08;
+        const oldLabel = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '🎵 Playing…';
+        let cur = -1;
+        const finish = () => {
+          wrap._animRaf = null;
+          clearMarks();
+          btn.disabled = false;
+          btn.innerHTML = oldLabel;
+        };
+        const tick = () => {
+          if (!wrap.isConnected) { wrap._animRaf = null; btn.disabled = false; btn.innerHTML = oldLabel; return; }
+          const now = ctx.currentTime - t0;
+          const idx = spans.findIndex(([a, b]) => now >= a && now < b);
+          if (idx !== cur) {
+            if (cur >= 0 && noteEls[cur]) noteEls[cur].classList.remove('playing', 'playing-rest');
+            cur = idx;
+            if (idx >= 0 && noteEls[idx]) noteEls[idx].classList.add(events[idx].midis.length ? 'playing' : 'playing-rest');
+          }
+          if (now >= total) { finish(); return; }
+          wrap._animRaf = requestAnimationFrame(tick);
+        };
+        wrap._animRaf = requestAnimationFrame(tick);
+      });
       wrap.appendChild(btn);
     }
     wrap._events = events;
@@ -289,6 +341,12 @@
       if (dotted) V.Dot.buildAndAttach([n], { all: true });
       if (mods.color) n.setStyle({ fillStyle: mods.color, strokeStyle: mods.color });
       n._labels = mods.labels;
+      n._beats = M.BEATS[m[2]];
+      n._midis = m[1] === 'r' ? [] : m[1].split('.').map(k => {
+        const p = M.parse(k);
+        const acc = p.acc || (spec.key && M.KEYS[spec.key] ? M.KEYS[spec.key].acc[p.l] : '');
+        return M.midi({ l: p.l, o: p.o, acc: acc === 'n' ? '' : acc });
+      });
       return n;
     });
     const tn = build(spec.treble, 'treble'), bn = build(spec.bass, 'bass');
@@ -312,7 +370,72 @@
     }
     if (spec.play) {
       const btn = document.createElement('button'); btn.className = 'listen'; btn.type = 'button'; btn.innerHTML = '🔊 Listen';
-      btn.addEventListener('click', () => M.Sound.play(spec.play, spec.bpm || 90));
+      // Match each played event to the drawn notes (both staves) sounding at that beat.
+      const byClass = host.querySelectorAll('.vf-stavenote');
+      const elFor = (n, i) => {
+        const id = n.getAttribute && n.getAttribute('id');
+        let el = null;
+        if (id) { try { el = host.querySelector('#vf-' + CSS.escape(id)) || host.querySelector(`[id="${id}"]`); } catch (e) { el = null; } }
+        return el || (byClass.length ? byClass[i] : null);
+      };
+      const entries = [];
+      [tn, bn].forEach(voice => {
+        let a = 0;
+        voice.forEach(n => {
+          if (!Array.isArray(n._midis)) return;
+          entries.push({ el: elFor(n, entries.length), midis: n._midis, a, b: a + n._beats });
+          a += n._beats;
+        });
+      });
+      const intervals = [];
+      let totalBeats = 0;
+      if (Array.isArray(spec.play)) {
+        let ea = 0;
+        spec.play.forEach(ev => {
+          const eb = ea + ev.beats;
+          entries.forEach(en => {
+            if (en.el && en.midis.some(m => (ev.midis || []).includes(m)))
+              intervals.push({ el: en.el, a: Math.max(en.a, ea), b: Math.min(en.b, eb) });
+          });
+          ea = eb;
+        });
+        totalBeats = ea;
+      }
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const bpm = spec.bpm || 90;
+        if (wrap._animRaf) cancelAnimationFrame(wrap._animRaf);
+        wrap._animRaf = null;
+        entries.forEach(en => en.el && en.el.classList.remove('playing', 'playing-rest'));
+        const ctx = M.Sound.ensure();
+        const t0 = ctx ? ctx.currentTime : 0;
+        M.Sound.play(spec.play, bpm);
+        if (!ctx || !intervals.length) return;
+        const spb = 60 / bpm;
+        const oldLabel = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '🎵 Playing…';
+        const active = new Set();
+        const finish = () => {
+          wrap._animRaf = null;
+          active.forEach(i => intervals[i].el.classList.remove('playing'));
+          btn.disabled = false;
+          btn.innerHTML = oldLabel;
+        };
+        const tick = () => {
+          if (!wrap.isConnected) { wrap._animRaf = null; btn.disabled = false; btn.innerHTML = oldLabel; return; }
+          const elapsed = ctx.currentTime - t0;
+          const nowBeats = (elapsed - 0.05) / spb;
+          intervals.forEach((iv, i) => {
+            const on = nowBeats >= iv.a && nowBeats < iv.b;
+            if (on && !active.has(i)) { active.add(i); iv.el.classList.add('playing'); }
+            if (!on && active.has(i)) { active.delete(i); iv.el.classList.remove('playing'); }
+          });
+          if (elapsed >= 0.05 + totalBeats * spb + 0.08) { finish(); return; }
+          wrap._animRaf = requestAnimationFrame(tick);
+        };
+        wrap._animRaf = requestAnimationFrame(tick);
+      });
       wrap.appendChild(btn);
     }
     return wrap;

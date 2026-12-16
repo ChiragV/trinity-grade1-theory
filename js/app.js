@@ -107,7 +107,7 @@
   }
   function screen(cls, ...kids) { $app.innerHTML = ''; const s = h('main', { class: 'screen ' + cls }, ...kids); $app.appendChild(s); window.scrollTo(0, 0); return s; }
   function go(hash) { location.hash = hash; }
-  const PRAISE = ['Brilliant! 🌟', 'You rock! 🎸', 'Super star! ⭐', 'Amazing! 🎉', 'Hoo-ray! 🦉', 'Spot on! 🎯', 'Fantastic! 🚀', 'Nailed it! 🔨', 'Wonderful! 🌈', 'Yes! 🙌'];
+  const PRAISE = ['Brilliant! 🌟', 'You rock! 🎸', 'Your hard work is paying off! 💪', 'Amazing! 🎉', 'Hoo-ray! 🦉', 'Spot on! 🎯', 'Fantastic! 🚀', 'Nailed it! 🔨', 'Wonderful! 🌈', 'Yes! 🙌'];
   const OOPS = ['Not quite! Let\'s look together 👀', 'Nearly! Here\'s how it works:', 'Oops! No worries, mistakes help us learn 💪', 'Good try! Look at this:'];
 
   function confetti(n) {
@@ -198,15 +198,18 @@
   }
 
   function askName() {
-    const input = h('input', { type: 'text', maxlength: 20, placeholder: 'Your name', 'aria-label': 'Your name', autofocus: 'autofocus' });
+    const finish = name => { S.name = name; save(); M.Sound.fanfare(); home(); };
+    const input = h('input', { type: 'text', maxlength: 20, placeholder: 'Your name', 'aria-label': 'Your name (optional)', autofocus: 'autofocus' });
     const startBtn = h('button', { class: 'big-btn go', type: 'submit' }, "Let's go! 🚀");
-    const form = h('form', { class: 'name-form', onsubmit: e => { e.preventDefault(); S.name = (input.value || 'Friend').trim().slice(0, 20); save(); M.Sound.fanfare(); home(); } }, input, startBtn);
+    const skipBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => finish('Friend') }, 'Skip — no name needed');
+    const form = h('form', { class: 'name-form', onsubmit: e => { e.preventDefault(); finish(input.value.trim().slice(0, 20) || 'Friend'); } }, input, startBtn, skipBtn);
     screen('welcome',
       h('div', { class: 'owl big bob' }, '🦉'),
       h('h1', null, 'Welcome to Music Theory Quest!'),
       h('p', { class: 'lead' }, "I'm Ollie the Owl. I'll help you learn everything for Grade 1 music theory, with lessons, games and quizzes."),
-      h('p', null, 'What\'s your name?'),
-      form
+      h('p', null, "What's your name? (optional)"),
+      form,
+      h('p', { class: 'small-print' }, "No name needed — tap Skip and we'll just call you Friend. A name you type stays on this device only.")
     );
     setTimeout(() => input.focus(), 50);
   }
@@ -458,7 +461,7 @@
       const r = screen('results', topbar(true));
       const idx = cfg.lessonId ? LESSONS.findIndex(l => l.id === cfg.lessonId) : -1;
       const nextLesson = idx >= 0 && idx < LESSONS.length - 1 && stars >= 1 ? LESSONS[idx + 1] : null;
-      const msg = pct === 100 ? 'PERFECT! You are a music genius! 🤩' : pct >= 90 ? 'Superb work!' : pct >= 70 ? 'Great job! Keep going!' : pct >= 50 ? 'Good effort! Practice makes perfect.' : 'Let\'s practise a bit more. You can do it! 💪';
+      const msg = pct === 100 ? 'Perfect score! Your hard work paid off — enjoy the glow! 🤩🎵' : pct >= 90 ? 'Excellent effort! Your hard work is paying off. Keep enjoying it! 🌟' : pct >= 70 ? 'Great effort! Keep practising little by little — hard work pays off! 💪' : pct >= 50 ? 'Good effort! A little practice each day adds up. Keep going and enjoy it! 🎵' : 'Good try! Every mistake helps you learn. A little more practice and your hard work will pay off! 💪';
       r.append(h('div', { class: 'card results-card' },
         h('div', { class: 'owl big bob' }, pct >= 70 ? '🦉🎉' : '🦉'),
         h('h1', null, cfg.title),
@@ -537,16 +540,16 @@
   }
 
   function settings() {
-    const nameIn = h('input', { type: 'text', value: S.name, maxlength: 20, 'aria-label': 'Name' });
+    const nameIn = h('input', { type: 'text', value: S.name, maxlength: 20, placeholder: 'Optional', 'aria-label': 'Name (optional)' });
     const sound = h('input', { type: 'checkbox', id: 'snd' }); sound.checked = S.settings.sound !== false;
     const unlock = h('input', { type: 'checkbox', id: 'unl' }); unlock.checked = !!S.settings.unlockAll;
     screen('settings', topbar(true), h('div', { class: 'card' },
       h('h1', null, '⚙️ Settings'),
-      h('label', { class: 'row' }, 'Name ', nameIn),
+      h('label', { class: 'row' }, 'Name (optional) ', nameIn),
       h('label', { class: 'row', for: 'snd' }, sound, ' Sounds on'),
       h('label', { class: 'row', for: 'unl' }, unlock, ' Unlock all lessons (for grown-ups)'),
       h('div', { class: 'result-actions' },
-        h('button', { class: 'btn primary', onclick: () => { S.name = nameIn.value.trim() || S.name; S.settings.sound = sound.checked; S.settings.unlockAll = unlock.checked; M.Sound.enabled = sound.checked; save(); toast('Saved! ✅'); go('#/'); } }, 'Save'),
+        h('button', { class: 'btn primary', onclick: () => { S.name = nameIn.value.trim().slice(0, 20) || 'Friend'; S.settings.sound = sound.checked; S.settings.unlockAll = unlock.checked; M.Sound.enabled = sound.checked; save(); toast('Saved! ✅'); go('#/'); } }, 'Save'),
         h('button', { class: 'btn danger', onclick: () => { if (confirmReset()) { localStorage.removeItem(STORE_KEY); memoryStore = null; S = load(); go('#/'); route(true); } } }, 'Reset all progress')
       ),
       h('p', { class: 'small-print' }, 'Progress is saved in this browser on this device only.')
@@ -589,7 +592,6 @@
   function route() {
     const hash = location.hash.replace(/^#\/?/, '');
     const [page, arg] = hash.split('/');
-    if (!S.name && page) { go('#/'); return; }
     switch (page) {
       case 'lesson': return lesson(arg);
       case 'quiz': return lessonQuiz(arg);
